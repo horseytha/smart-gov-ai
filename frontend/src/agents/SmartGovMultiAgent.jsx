@@ -76,18 +76,29 @@ export default function SmartGovMultiAgent() {
     setMessage(promptText);
   }
 
+  function formatInlineMarkdown(text) {
+    if (!text) return text;
+    const parts = text.split(/(\*\*.*?\*\*)/g);
+    return parts.map((part, index) => {
+      if (part.startsWith("**") && part.endsWith("**") && part.length >= 4) {
+        return <strong key={index}>{part.slice(2, -2)}</strong>;
+      }
+      return part;
+    });
+  }
+
   function renderFormattedResponse(text) {
     if (!text) return null;
     const lines = text.split("\n");
     return lines.map((line, i) => {
       if (line.startsWith("### ")) {
-        return <h3 key={i} className="synth-h3">{line.replace("### ", "")}</h3>;
+        return <h3 key={i} className="synth-h3">{formatInlineMarkdown(line.replace("### ", ""))}</h3>;
       }
       if (line.startsWith("#### ")) {
-        return <h4 key={i} className="synth-h4">{line.replace("#### ", "")}</h4>;
+        return <h4 key={i} className="synth-h4">{formatInlineMarkdown(line.replace("#### ", ""))}</h4>;
       }
       if (line.startsWith("- ")) {
-        return <li key={i} className="synth-li">{line.replace("- ", "")}</li>;
+        return <li key={i} className="synth-li">{formatInlineMarkdown(line.replace("- ", ""))}</li>;
       }
       if (line.startsWith("---")) {
         return <hr key={i} className="synth-hr" />;
@@ -95,7 +106,7 @@ export default function SmartGovMultiAgent() {
       if (line.trim().length === 0) {
         return <div key={i} style={{ height: "8px" }} />;
       }
-      return <p key={i} className="synth-p">{line}</p>;
+      return <p key={i} className="synth-p">{formatInlineMarkdown(line)}</p>;
     });
   }
 

@@ -197,8 +197,8 @@ function analyzeRuleBased(inputText) {
 }
 
 async function runWithAI(inputData) {
-  const { OpenAI } = require("openai");
-  const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+  const Groq = require("groq-sdk");
+  const client = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
   const prompt = `You are an Executive Decision Support AI Agent for digital governance administrators.
 Analyze the following governance data, complaint statistics, or decision scenario:
@@ -222,9 +222,10 @@ Respond ONLY with a valid JSON object matching this exact structure:
 }`;
 
   const response = await client.chat.completions.create({
-    model: "gpt-3.5-turbo",
+    model: process.env.GROQ_MODEL || "llama-3.3-70b-versatile",
     messages: [{ role: "user", content: prompt }],
     temperature: 0.2,
+    response_format: { type: "json_object" }
   });
 
   return JSON.parse(response.choices[0].message.content);
@@ -246,12 +247,12 @@ async function run(input) {
 
   const ruleResult = analyzeRuleBased(textInput);
 
-  if (process.env.OPENAI_API_KEY) {
+  if (process.env.GROQ_API_KEY) {
     try {
       const aiResult = await runWithAI(textInput);
       return { ...ruleResult, ...aiResult, disclaimer: LEGAL_DISCLAIMER };
     } catch (err) {
-      console.warn("OpenAI decision support analysis failed, using rule-based engine:", err.message);
+      console.warn("Groq decision support analysis failed, using rule-based engine:", err.message);
     }
   }
 

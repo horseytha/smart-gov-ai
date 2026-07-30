@@ -7,7 +7,7 @@
  * 2. Dynamically selects relevant specialized worker agents (1 or multiple).
  * 3. Executes worker agents sequentially or in parallel, passing relevant context where needed.
  * 4. Aggregates and synthesizes individual agent outputs into one clear, structured response.
- * 5. Supports LLM-based intent/synthesis if OPENAI_API_KEY is configured, with a complete rule-based fallback engine.
+ * 5. Supports LLM-based intent/synthesis if GROQ_API_KEY is configured, with a complete rule-based fallback engine.
  */
 
 const grievanceAgent = require("./grievanceAgent");
@@ -245,11 +245,11 @@ function synthesizeRuleBased(userQuery, intent, selectedKeys, agentResults) {
 }
 
 /**
- * Optional OpenAI LLM-based intent, routing, and final response synthesis
+ * Optional Groq LLM-based intent, routing, and final response synthesis
  */
 async function runWithAI(userQuery, selectedKeys, agentResults) {
-  const { OpenAI } = require("openai");
-  const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+  const Groq = require("groq-sdk");
+  const client = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
   const prompt = `You are SmartGov Coordinator, the central AI orchestrator of a Digital Governance Multi-Agent System.
 User Request: "${userQuery}"
@@ -263,9 +263,10 @@ Provide a unified, highly professional, citizen-friendly synthesized response th
 }`;
 
   const response = await client.chat.completions.create({
-    model: "gpt-3.5-turbo",
+    model: process.env.GROQ_MODEL || "llama-3.3-70b-versatile",
     messages: [{ role: "user", content: prompt }],
     temperature: 0.3,
+    response_format: { type: "json_object" }
   });
 
   const parsed = JSON.parse(response.choices[0].message.content);
@@ -304,11 +305,11 @@ async function run(input) {
 
   // 4. Synthesize results
   let finalResponse = "";
-  if (process.env.OPENAI_API_KEY) {
+  if (process.env.GROQ_API_KEY) {
     try {
       finalResponse = await runWithAI(userQuery, selectedKeys, agentResults);
     } catch (err) {
-      console.warn("OpenAI multi-agent synthesis failed, using rule-based synthesis engine:", err.message);
+      console.warn("Groq multi-agent synthesis failed, using rule-based synthesis engine:", err.message);
       finalResponse = synthesizeRuleBased(userQuery, intent, selectedKeys, agentResults);
     }
   } else {
